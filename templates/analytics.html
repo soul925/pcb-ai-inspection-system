@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PCB Analytics Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+
+        body {
+
+            background:
+                radial-gradient(circle at top, #13203a 0%, #0f172a 55%);
+
+            color: white;
+
+            font-family: Arial, sans-serif;
+
+            padding: 30px;
+        }
+
+        h1 {
+
+            color: #38bdf8;
+
+            margin-bottom: 30px;
+
+            font-size: 42px;
+        }
+
+        .card {
+
+            background: rgba(30,41,59,0.92);
+
+            border-radius: 20px;
+
+            padding: 30px;
+
+            margin-bottom: 35px;
+
+            box-shadow:
+                0 0 20px rgba(0,0,0,0.35);
+        }
+
+        h2 {
+
+            margin-bottom: 25px;
+
+            color: #f8fafc;
+        }
+
+        canvas {
+
+            background: white;
+
+            border-radius: 15px;
+
+            padding: 20px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>PCB AI Analytics Dashboard</h1>
+
+<!-- DEFECT FREQUENCY -->
+
+<div class="card">
+
+    <h2>Most Common Defects</h2>
+
+    <canvas id="defectChart"></canvas>
+
+</div>
+
+<!-- PASS FAIL -->
+
+<div class="card">
+
+    <h2>PASS vs FAIL Ratio</h2>
+
+    <canvas id="statusChart"></canvas>
+
+</div>
+
+<!-- DAILY INSPECTIONS -->
+
+<div class="card">
+
+    <h2>Daily Inspection Count</h2>
+
+    <canvas id="dailyChart"></canvas>
+
+</div>
+
+<script>
+
+    // --------------------------------------------------
+    // DEFECT CHART
+    // --------------------------------------------------
+
+    const defectCtx = document.getElementById(
+
+        'defectChart'
+    );
+
+    new Chart(defectCtx, {
+
+        type: 'bar',
+
+        data: {
+
+            labels: {{ defect_labels | tojson }},
+
+            datasets: [{
+
+                label: 'Defect Frequency',
+
+                data: {{ defect_values | tojson }},
+
+                borderWidth: 2
+            }]
+        },
+
+        options: {
+
+            responsive: true
+        }
+    });
+
+    // --------------------------------------------------
+    // PASS FAIL
+    // --------------------------------------------------
+
+    const statusCtx = document.getElementById(
+
+        'statusChart'
+    );
+
+    new Chart(statusCtx, {
+
+        type: 'pie',
+
+        data: {
+
+            labels: ['PASS', 'FAIL'],
+
+            datasets: [{
+
+                data: [
+
+                    {{ pass_count }},
+
+                    {{ fail_count }}
+                ]
+            }]
+        },
+
+        options: {
+
+            responsive: true
+        }
+    });
+
+    // --------------------------------------------------
+    // DAILY INSPECTIONS
+    // --------------------------------------------------
+
+    const dailyCtx = document.getElementById(
+
+        'dailyChart'
+    );
+
+    new Chart(dailyCtx, {
+
+        type: 'line',
+
+        data: {
+
+            labels: {{ daily_labels | tojson }},
+
+            datasets: [{
+
+                label: 'Inspections',
+
+                data: {{ daily_values | tojson }},
+
+                fill: false,
+
+                tension: 0.2
+            }]
+        },
+
+        options: {
+
+            responsive: true
+        }
+    });
+
+</script>
+
+</body>
+
+</html>

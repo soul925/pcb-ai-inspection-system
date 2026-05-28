@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 20
+names: ['Button', 'Capacitor', 'Clock', 'Connector', 'Diode', 'EM', 'Electrolytic Capacitor', 'Ferrite Bead', 'IC', 'Inductor', 'Jumper', 'Led', 'Oscillator', 'Pads', 'Pins', 'Processor', 'Resistor', 'Switch', 'Test Point', 'Transistor']
+
+roboflow:
+  workspace: carddata-3mujr
+  project: pcb-electronic-components
+  version: 5
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/carddata-3mujr/pcb-electronic-components/dataset/5

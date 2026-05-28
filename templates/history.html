@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Inspection History</title>
+
+    <style>
+
+        * {
+
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+
+            background:
+                radial-gradient(circle at top, #13203a 0%, #0f172a 55%);
+
+            color: white;
+
+            font-family: Arial, sans-serif;
+
+            padding: 30px;
+        }
+
+        h1 {
+
+            color: #38bdf8;
+
+            margin-bottom: 30px;
+
+            font-size: 42px;
+
+            text-shadow:
+                0 0 15px rgba(56,189,248,0.3);
+        }
+
+        .top-bar {
+
+            display: flex;
+
+            gap: 15px;
+
+            margin-bottom: 30px;
+        }
+
+        .top-btn {
+
+            padding: 14px 24px;
+
+            border: none;
+
+            border-radius: 14px;
+
+            font-weight: bold;
+
+            cursor: pointer;
+
+            color: white;
+
+            text-decoration: none;
+
+            transition: 0.3s;
+        }
+
+        .home-btn {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #38bdf8,
+                    #0ea5e9
+                );
+        }
+
+        .analytics-btn {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #8b5cf6,
+                    #7c3aed
+                );
+        }
+
+        .top-btn:hover {
+
+            transform: translateY(-2px);
+        }
+
+        .history-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(auto-fit, minmax(420px, 1fr));
+
+            gap: 25px;
+        }
+
+        .history-card {
+
+            background:
+                rgba(30,41,59,0.92);
+
+            border-radius: 20px;
+
+            overflow: hidden;
+
+            border:
+                1px solid rgba(255,255,255,0.05);
+
+            box-shadow:
+                0 0 20px rgba(0,0,0,0.35);
+        }
+
+        .history-image {
+
+            width: 100%;
+
+            height: 280px;
+
+            object-fit: cover;
+
+            border-bottom:
+                1px solid rgba(255,255,255,0.06);
+        }
+
+        .history-content {
+
+            padding: 20px;
+        }
+
+        .status {
+
+            display: inline-block;
+
+            padding: 8px 16px;
+
+            border-radius: 20px;
+
+            font-weight: bold;
+
+            margin-bottom: 15px;
+        }
+
+        .pass {
+
+            background: #22c55e;
+        }
+
+        .fail {
+
+            background: #ef4444;
+        }
+
+        .info {
+
+            margin-bottom: 10px;
+
+            color: #cbd5e1;
+
+            line-height: 1.6;
+        }
+
+        .analysis-box {
+
+            background: #334155;
+
+            padding: 15px;
+
+            border-radius: 14px;
+
+            margin-top: 15px;
+
+            max-height: 180px;
+
+            overflow-y: auto;
+        }
+
+        .analysis-box pre {
+
+            white-space: pre-wrap;
+
+            line-height: 1.6;
+
+            font-size: 14px;
+        }
+
+        .actions {
+
+            display: flex;
+
+            gap: 12px;
+
+            margin-top: 20px;
+
+            flex-wrap: wrap;
+        }
+
+        .btn {
+
+            padding: 12px 18px;
+
+            border: none;
+
+            border-radius: 12px;
+
+            cursor: pointer;
+
+            font-weight: bold;
+
+            color: white;
+
+            text-decoration: none;
+
+            transition: 0.3s;
+        }
+
+        .report-btn {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #22c55e,
+                    #16a34a
+                );
+        }
+
+        .delete-btn {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #ef4444,
+                    #dc2626
+                );
+        }
+
+        .btn:hover {
+
+            transform: translateY(-2px);
+        }
+
+        .empty {
+
+            text-align: center;
+
+            color: #94a3b8;
+
+            margin-top: 100px;
+
+            font-size: 22px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>Inspection History Dashboard</h1>
+
+<!-- TOP BAR -->
+
+<div class="top-bar">
+
+    <a
+        href="/"
+        class="top-btn home-btn"
+    >
+
+        Back to Inspection
+
+    </a>
+
+    <a
+        href="/analytics"
+        class="top-btn analytics-btn"
+    >
+
+        Open Analytics
+
+    </a>
+
+</div>
+
+{% if inspections %}
+
+<div class="history-grid">
+
+    {% for row in inspections %}
+
+    <div class="history-card">
+
+        <!-- IMAGE -->
+
+        <img
+
+            class="history-image"
+
+            src="{{ url_for('static', filename=row[3]) }}"
+        >
+
+        <div class="history-content">
+
+            <!-- STATUS -->
+
+            {% if row[4] == "PASS" %}
+
+                <div class="status pass">
+
+                    PASS
+
+                </div>
+
+            {% else %}
+
+                <div class="status fail">
+
+                    FAIL
+
+                </div>
+
+            {% endif %}
+
+            <!-- INFO -->
+
+            <div class="info">
+
+                <strong>Session ID:</strong>
+                {{ row[1] }}
+
+            </div>
+
+            <div class="info">
+
+                <strong>Total Defects:</strong>
+                {{ row[5] }}
+
+            </div>
+
+            <div class="info">
+
+                <strong>Inspection Speed:</strong>
+                {{ row[6] }}s
+
+            </div>
+
+            <div class="info">
+
+                <strong>Created:</strong>
+                {{ row[8] }}
+
+            </div>
+
+            <!-- ANALYSIS -->
+
+            <div class="analysis-box">
+
+<pre>{{ row[7] }}</pre>
+
+            </div>
+
+            <!-- ACTIONS -->
+
+            <div class="actions">
+
+                <!-- REPORT -->
+
+                <a
+
+                    href="/download-report/{{ row[1] }}"
+
+                    class="btn report-btn"
+                >
+
+                    Download Report
+
+                </a>
+
+                <!-- DELETE -->
+
+                <a
+
+                    href="/delete/{{ row[1] }}"
+
+                    class="btn delete-btn"
+
+                    onclick="
+                        return confirm(
+                            'Delete this inspection session?'
+                        );
+                    "
+                >
+
+                    Delete Session
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% else %}
+
+<div class="empty">
+
+    No inspections found.
+
+</div>
+
+{% endif %}
+
+</body>
+
+</html>

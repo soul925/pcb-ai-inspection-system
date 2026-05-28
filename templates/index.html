@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCB AI Inspection System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ── Reset & Tokens ───────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:          #0a0e17;
+    --surface-1:   #0f1520;
+    --surface-2:   #161e2e;
+    --surface-3:   #1e2a3f;
+    --border:      rgba(255,255,255,0.07);
+    --border-hi:   rgba(255,255,255,0.13);
+
+    --cyan:        #22d3ee;
+    --cyan-dim:    rgba(34,211,238,0.12);
+    --cyan-glow:   rgba(34,211,238,0.25);
+    --green:       #34d399;
+    --green-dim:   rgba(52,211,153,0.12);
+    --amber:       #fbbf24;
+    --amber-dim:   rgba(251,191,36,0.12);
+    --red:         #f87171;
+    --red-dim:     rgba(248,113,113,0.12);
+    --violet:      #a78bfa;
+    --violet-dim:  rgba(167,139,250,0.12);
+
+    --text-1:  #f1f5f9;
+    --text-2:  #94a3b8;
+    --text-3:  #4f6582;
+
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Syne', sans-serif;
+
+    --r-sm: 6px;
+    --r-md: 10px;
+    --r-lg: 16px;
+    --r-xl: 22px;
+  }
+
+  /* ── Base ────────────────────────────────────────────────── */
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text-1);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Layout ──────────────────────────────────────────────── */
+  .shell {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+  }
+
+  /* ── Top Nav ─────────────────────────────────────────────── */
+  .topnav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 28px;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-icon {
+    width: 40px; height: 40px;
+    background: var(--cyan-dim);
+    border: 0.5px solid var(--cyan-glow);
+    border-radius: var(--r-md);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-icon svg { width: 20px; height: 20px; stroke: var(--cyan); fill: none; stroke-width: 1.5; }
+  .brand-text h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-1); }
+  .brand-text p  { font-size: 11px; color: var(--text-3); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 1px; }
+
+  .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .nav-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border: 0.5px solid var(--border-hi);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-family: var(--sans);
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; text-decoration: none;
+    transition: border-color .2s, color .2s, background .2s;
+    letter-spacing: 0.03em;
+  }
+  .nav-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+  .nav-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+  /* ── Card ────────────────────────────────────────────────── */
+  .card {
+    background: var(--surface-1);
+    border: 0.5px solid var(--border);
+    border-radius: var(--r-xl);
+    padding: 24px;
+    margin-bottom: 20px;
+    transition: border-color .25s;
+  }
+  .card:hover { border-color: var(--border-hi); }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; gap: 12px; flex-wrap: wrap;
+  }
+  .section-label {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-3);
+  }
+  .section-label span.dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--cyan); flex-shrink: 0;
+  }
+
+  /* ── Status pill ─────────────────────────────────────────── */
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.05em;
+    font-family: var(--mono);
+  }
+  .status-pass { background: var(--green-dim); border: 0.5px solid var(--green); color: var(--green); }
+  .status-fail { background: var(--red-dim);   border: 0.5px solid var(--red);   color: var(--red);   }
+  .status-na   { background: var(--surface-3); border: 0.5px solid var(--border-hi); color: var(--text-2); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ── Upload ──────────────────────────────────────────────── */
+  .upload-zone {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .file-input-wrap {
+    position: relative; overflow: hidden;
+  }
+  .file-input-wrap input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .file-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px;
+    border: 0.5px dashed var(--border-hi);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-family: var(--sans); font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .2s;
+    white-space: nowrap;
+  }
+  .file-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+  .file-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .file-name-display {
+    font-family: var(--mono); font-size: 12px; color: var(--text-3);
+    max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .run-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 22px;
+    background: var(--cyan);
+    color: #0a0e17;
+    border: none; border-radius: var(--r-md);
+    font-family: var(--sans); font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: opacity .2s, transform .15s;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .run-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+
+  /* ── Loader ──────────────────────────────────────────────── */
+  .loader-section {
+    display: none;
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 0.5px solid var(--border);
+  }
+  .loader-row {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 12px;
+  }
+  .loader-label {
+    font-size: 12px; color: var(--text-2); font-family: var(--mono);
+    min-width: 220px;
+  }
+  .loader-step {
+    font-size: 11px; color: var(--text-3); font-family: var(--mono);
+    white-space: nowrap;
+  }
+  .progress-track {
+    flex: 1; height: 3px;
+    background: var(--surface-3);
+    border-radius: 2px; overflow: hidden;
+  }
+  .progress-run {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--cyan), #67e8f9);
+    border-radius: 2px;
+    animation: progress-anim 14s linear forwards;
+  }
+  @keyframes progress-anim { to { width: 97%; } }
+
+  .step-list {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;
+  }
+  .step-chip {
+    font-size: 11px; font-family: var(--mono);
+    padding: 3px 9px; border-radius: 999px;
+    background: var(--surface-2); color: var(--text-3);
+    border: 0.5px solid var(--border);
+    transition: all .3s;
+  }
+  .step-chip.active {
+    background: var(--cyan-dim); color: var(--cyan);
+    border-color: var(--cyan);
+  }
+  .step-chip.done {
+    background: var(--green-dim); color: var(--green);
+    border-color: var(--green);
+  }
+
+  /* ── Metrics Grid ────────────────────────────────────────── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .metric-box {
+    background: var(--surface-2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 18px 16px;
+    transition: border-color .2s;
+  }
+  .metric-box:hover { border-color: var(--border-hi); }
+  .metric-label {
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-3); margin-bottom: 8px; font-weight: 600;
+  }
+  .metric-value {
+    font-size: 28px; font-weight: 700; line-height: 1;
+    font-family: var(--mono); color: var(--text-1);
+    margin-bottom: 4px;
+  }
+  .metric-value.pass { color: var(--green); }
+  .metric-value.fail { color: var(--red); }
+  .metric-sub { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+
+  /* ── Images ──────────────────────────────────────────────── */
+  .images-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .image-panel {
+    background: var(--surface-2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+  }
+  .image-panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .image-panel-title {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-2);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .image-panel-title svg { width: 13px; height: 13px; stroke: var(--cyan); fill: none; stroke-width: 2; }
+  .image-panel-body {
+    padding: 16px; min-height: 340px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .image-panel-body img {
+    width: 100%; max-height: 400px; object-fit: contain;
+    border-radius: var(--r-md);
+  }
+  .img-placeholder {
+    text-align: center; color: var(--text-3);
+  }
+  .img-placeholder svg { width: 36px; height: 36px; stroke: currentColor; fill: none; stroke-width: 1; margin-bottom: 8px; }
+  .img-placeholder p { font-size: 12px; font-family: var(--mono); }
+
+  /* ── Analysis box ────────────────────────────────────────── */
+  .analysis-body {
+    background: var(--surface-2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 20px;
+    font-size: 13px; font-family: var(--mono);
+    line-height: 1.9; color: var(--text-2);
+    max-height: 320px; overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .analysis-body::-webkit-scrollbar { width: 4px; }
+  .analysis-body::-webkit-scrollbar-track { background: transparent; }
+  .analysis-body::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 2px; }
+
+  /* ── Detection Table ─────────────────────────────────────── */
+  .table-wrap { overflow-x: auto; border-radius: var(--r-lg); border: 0.5px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--surface-2); }
+  th {
+    text-align: left; padding: 12px 16px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-3);
+    border-bottom: 0.5px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--border);
+    color: var(--text-2);
+    font-family: var(--mono); font-size: 12px;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { background: var(--surface-1); transition: background .15s; }
+  tbody tr:nth-child(even) { background: var(--surface-2); }
+  tbody tr:hover { background: var(--surface-3); }
+
+  /* ── Badges ──────────────────────────────────────────────── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+    font-family: var(--sans); white-space: nowrap;
+  }
+  .badge-corrosion { background: var(--red-dim);   border: 0.5px solid var(--red);   color: var(--red); }
+  .badge-pcb       { background: var(--amber-dim); border: 0.5px solid var(--amber); color: var(--amber); }
+  .badge svg { width: 10px; height: 10px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  /* ── Confidence bar ──────────────────────────────────────── */
+  .conf-wrap { display: flex; align-items: center; gap: 10px; }
+  .conf-pct { font-size: 12px; color: var(--text-2); min-width: 34px; text-align: right; }
+  .conf-track { flex: 1; min-width: 80px; height: 4px; background: var(--surface-3); border-radius: 2px; overflow: hidden; }
+  .conf-fill { height: 100%; border-radius: 2px; }
+  .conf-hi  { background: var(--green); }
+  .conf-mid { background: var(--amber); }
+  .conf-low { background: var(--red); }
+
+  /* ── Coord cell ──────────────────────────────────────────── */
+  .coords {
+    display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
+  }
+  .coord-chip {
+    background: var(--surface-3); border: 0.5px solid var(--border-hi);
+    border-radius: var(--r-sm); padding: 2px 7px;
+    font-size: 11px; color: var(--text-2); font-family: var(--mono);
+  }
+  .coord-arrow { color: var(--text-3); font-size: 11px; }
+
+  /* ── Action buttons ──────────────────────────────────────── */
+  .actions-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+  .action-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px;
+    border-radius: var(--r-md); border: 0.5px solid var(--border-hi);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-family: var(--sans); font-size: 12px; font-weight: 600;
+    cursor: pointer; text-decoration: none;
+    transition: all .2s; letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .action-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .action-btn:hover { border-color: currentColor; }
+  .btn-green  { color: var(--green);  }
+  .btn-green:hover  { background: var(--green-dim); }
+  .btn-violet { color: var(--violet); }
+  .btn-violet:hover { background: var(--violet-dim); }
+  .btn-amber  { color: var(--amber);  }
+  .btn-amber:hover  { background: var(--amber-dim); }
+
+  /* ── Empty state ─────────────────────────────────────────── */
+  .empty-state {
+    text-align: center; padding: 48px 24px; color: var(--text-3);
+  }
+  .empty-state svg {
+    width: 40px; height: 40px; stroke: currentColor; fill: none;
+    stroke-width: 1; margin: 0 auto 12px; display: block;
+  }
+  .empty-state p { font-size: 13px; font-family: var(--mono); line-height: 1.7; }
+
+  /* ── Timestamp / meta ────────────────────────────────────── */
+  .meta-row {
+    display: flex; gap: 16px; flex-wrap: wrap; align-items: center;
+    margin-bottom: 20px;
+  }
+  .meta-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-family: var(--mono); color: var(--text-3);
+  }
+  .meta-chip svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  /* ── Responsive ──────────────────────────────────────────── */
+  @media (max-width: 820px) {
+    .images-grid { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .topnav { padding: 16px 0; }
+  }
+  @media (max-width: 500px) {
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .shell { padding: 0 14px 48px; }
+    .nav-actions { width: 100%; }
+    .nav-btn { flex: 1; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ── Top Nav ───────────────────────────────────────────── -->
+  <nav class="topnav">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5V3M17 5V3M7 19v2M17 19v2M2 12h2M20 12h2"/><circle cx="12" cy="12" r="2"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>PCB Inspection</h1>
+        <p>Industrial AOI · Multi-Model AI</p>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      {% if session_id %}
+      <a href="/analytics" class="nav-btn">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-4"/></svg>
+        Analytics
+      </a>
+      <a href="/history" class="nav-btn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        History
+      </a>
+      {% else %}
+      <span class="nav-btn" style="opacity:.4;cursor:default;">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-4"/></svg>
+        Analytics
+      </span>
+      <span class="nav-btn" style="opacity:.4;cursor:default;">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        History
+      </span>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- ── Upload Card ───────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="section-label"><span class="dot"></span> New Inspection</span>
+      {% if result_image %}
+        {% if status == "PASS" %}
+          <span class="status-pill status-pass"><span class="status-dot"></span>PASS</span>
+        {% else %}
+          <span class="status-pill status-fail"><span class="status-dot"></span>FAIL</span>
+        {% endif %}
+      {% else %}
+        <span class="status-pill status-na"><span class="status-dot"></span>AWAITING</span>
+      {% endif %}
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" id="uploadForm">
+      <div class="upload-zone">
+        <div class="file-input-wrap">
+          <input type="file" name="file" id="fileInput" required accept="image/*">
+          <label class="file-btn" for="fileInput">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Choose PCB Image
+          </label>
+        </div>
+        <span class="file-name-display" id="fileDisplay">No file selected</span>
+        <button type="submit" class="run-btn" id="runBtn">
+          <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Run AI Inspection
+        </button>
+      </div>
+    </form>
+
+    <!-- Loader -->
+    <div class="loader-section" id="loaderSection">
+      <div class="loader-row">
+        <span class="loader-label" id="loaderText">Initializing…</span>
+        <span class="loader-step" id="loaderStep">0 / 8</span>
+        <div class="progress-track"><div class="progress-run" id="progressFill"></div></div>
+      </div>
+      <div class="step-list" id="stepList"></div>
+    </div>
+  </div>
+
+  {% if result_image %}
+
+  <!-- ── Inspection Meta ───────────────────────────────────── -->
+  <div class="meta-row">
+    <span class="meta-chip">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      {% if inspection_speed %}{{ inspection_speed }}s inspection time{% endif %}
+    </span>
+    <span class="meta-chip">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      Session: {{ session_id if session_id else '—' }}
+    </span>
+    <span class="meta-chip">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      {{ total_defects }} detection{{ 's' if total_defects != 1 else '' }} found
+    </span>
+  </div>
+
+  <!-- ── Summary Metrics ───────────────────────────────────── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="section-label"><span class="dot"></span> Inspection Summary</span>
+    </div>
+    <div class="metrics-grid">
+
+      <div class="metric-box">
+        <div class="metric-label">Overall Status</div>
+        <div class="metric-value {% if status == 'PASS' %}pass{% else %}fail{% endif %}">
+          {{ status }}
+        </div>
+        <div class="metric-sub">{% if status == 'PASS' %}Board cleared{% else %}Action required{% endif %}</div>
+      </div>
+
+      <div class="metric-box">
+        <div class="metric-label">Total Detections</div>
+        <div class="metric-value">{{ total_defects }}</div>
+        <div class="metric-sub">anomalies flagged</div>
+      </div>
+
+      <div class="metric-box">
+        <div class="metric-label">Inspection Speed</div>
+        <div class="metric-value">{{ inspection_speed }}s</div>
+        <div class="metric-sub">end-to-end latency</div>
+      </div>
+
+      <div class="metric-box">
+        <div class="metric-label">Avg Confidence</div>
+        <div class="metric-value" id="avgConfidence">—</div>
+        <div class="metric-sub">across detections</div>
+      </div>
+
+      <div class="metric-box">
+        <div class="metric-label">Corrosion Flags</div>
+        <div class="metric-value" id="corrosionCount">—</div>
+        <div class="metric-sub">oxidation / rust</div>
+      </div>
+
+      <div class="metric-box">
+        <div class="metric-label">PCB Defects</div>
+        <div class="metric-value" id="pcbCount">—</div>
+        <div class="metric-sub">solder / component</div>
+      </div>
+
+    </div>
+
+    {% if session_id %}
+    <div class="actions-row">
+      <a href="/download-report/{{ session_id }}" class="action-btn btn-green">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download PDF Report
+      </a>
+      <a href="/analytics" class="action-btn btn-violet">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-4"/></svg>
+        Open Analytics
+      </a>
+      <a href="/history" class="action-btn btn-amber">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Inspection History
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ── Inspection Images ─────────────────────────────────── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="section-label"><span class="dot"></span> Inspection Images</span>
+    </div>
+    <div class="images-grid">
+
+      <div class="image-panel">
+        <div class="image-panel-header">
+          <span class="image-panel-title">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            Original PCB
+          </span>
+          <span class="status-pill status-na" style="font-size:10px;padding:3px 10px;">RAW INPUT</span>
+        </div>
+        <div class="image-panel-body">
+          <img src="{{ url_for('static', filename=uploaded_image) }}" alt="Original PCB image">
+        </div>
+      </div>
+
+      <div class="image-panel">
+        <div class="image-panel-header">
+          <span class="image-panel-title">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            AI Annotated Result
+          </span>
+          <span class="status-pill {% if status == 'PASS' %}status-pass{% else %}status-fail{% endif %}" style="font-size:10px;padding:3px 10px;">
+            {{ status }}
+          </span>
+        </div>
+        <div class="image-panel-body">
+          <img src="{{ url_for('static', filename=result_image) }}" alt="AI annotated PCB with detected defects">
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── AI Analysis ───────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="section-label"><span class="dot"></span> AI Vision-Language Analysis</span>
+      <span class="status-pill status-na" style="font-size:10px;padding:3px 10px;">MiniCPM · VLM</span>
+    </div>
+    <div class="analysis-body">{{ vlm_analysis }}</div>
+  </div>
+
+  <!-- ── Detection Results ─────────────────────────────────── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="section-label"><span class="dot"></span> Detection Results</span>
+      <span style="font-size:11px;font-family:var(--mono);color:var(--text-3);">{{ total_defects }} record{{ 's' if total_defects != 1 else '' }}</span>
+    </div>
+
+    {% if detections %}
+    <div class="table-wrap">
+      <table id="detectionTable">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Class</th>
+            <th>Confidence</th>
+            <th>Score</th>
+            <th>Bounding Box</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in detections %}
+          <tr
+            data-type="{{ d.type }}"
+            data-confidence="{{ d.confidence }}"
+          >
+            <td>
+              {% if d.type == "Corrosion" %}
+              <span class="badge badge-corrosion">
+                <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Corrosion
+              </span>
+              {% else %}
+              <span class="badge badge-pcb">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                PCB Defect
+              </span>
+              {% endif %}
+            </td>
+            <td style="color:var(--text-1);">{{ d.class }}</td>
+            <td style="color:var(--text-1);">{{ d.confidence }}%</td>
+            <td>
+              <div class="conf-wrap">
+                <div class="conf-track">
+                  <div class="conf-fill
+                    {% if d.confidence >= 80 %}conf-hi
+                    {% elif d.confidence >= 60 %}conf-mid
+                    {% else %}conf-low{% endif %}"
+                    style="width:{{ d.confidence }}%;">
+                  </div>
+                </div>
+                <span class="conf-pct">{{ d.confidence }}%</span>
+              </div>
+            </td>
+            <td>
+              <div class="coords">
+                <span class="coord-chip">{{ d.x1 }}, {{ d.y1 }}</span>
+                <span class="coord-arrow">→</span>
+                <span class="coord-chip">{{ d.x2 }}, {{ d.y2 }}</span>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <p>No defects detected.<br>Board passed automated optical inspection.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {% else %}
+
+  <!-- ── No Results Yet ────────────────────────────────────── -->
+  <div class="card">
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5V3M17 5V3M7 19v2M17 19v2M2 12h2M20 12h2"/><circle cx="12" cy="12" r="2"/></svg>
+      <p>Upload a PCB image above and click <strong>Run AI Inspection</strong><br>to begin automated optical inspection.</p>
+    </div>
+  </div>
+
+  {% endif %}
+
+</div><!-- /shell -->
+
+<script>
+(function () {
+  // ── File input label ───────────────────────────────────────
+  const fileInput   = document.getElementById('fileInput');
+  const fileDisplay = document.getElementById('fileDisplay');
+  if (fileInput && fileDisplay) {
+    fileInput.addEventListener('change', function () {
+      fileDisplay.textContent = this.files[0]
+        ? this.files[0].name
+        : 'No file selected';
+    });
+  }
+
+  // ── Loader ─────────────────────────────────────────────────
+  const form          = document.getElementById('uploadForm');
+  const loaderSection = document.getElementById('loaderSection');
+  const loaderText    = document.getElementById('loaderText');
+  const loaderStep    = document.getElementById('loaderStep');
+  const stepList      = document.getElementById('stepList');
+  const runBtn        = document.getElementById('runBtn');
+
+  const STEPS = [
+    'Uploading PCB image…',
+    'Running YOLO detection…',
+    'Running corrosion analysis…',
+    'Running MiniCPM reasoning…',
+    'Generating semantic overlays…',
+    'Building inspection report…',
+    'Compiling analytics data…',
+    'Finalizing results…'
+  ];
+
+  if (form && loaderSection) {
+    // Build step chips
+    STEPS.forEach(function (s, i) {
+      const chip = document.createElement('span');
+      chip.className = 'step-chip';
+      chip.id = 'chip-' + i;
+      chip.textContent = s.replace('…', '');
+      stepList.appendChild(chip);
+    });
+
+    form.addEventListener('submit', function (e) {
+      // Basic validation
+      if (fileInput && !fileInput.files.length) {
+        e.preventDefault();
+        alert('Please select a PCB image before running inspection.');
+        return;
+      }
+
+      loaderSection.style.display = 'block';
+      if (runBtn) { runBtn.disabled = true; runBtn.style.opacity = '0.5'; }
+
+      let step = 0;
+
+      function advance () {
+        // Mark previous done
+        if (step > 0) {
+          const prev = document.getElementById('chip-' + (step - 1));
+          if (prev) { prev.classList.remove('active'); prev.classList.add('done'); }
+        }
+        if (step < STEPS.length) {
+          loaderText.textContent = STEPS[step];
+          loaderStep.textContent = (step + 1) + ' / ' + STEPS.length;
+          const curr = document.getElementById('chip-' + step);
+          if (curr) curr.classList.add('active');
+          step++;
+          setTimeout(advance, 1750);
+        }
+      }
+      advance();
+    });
+  }
+
+  // ── Compute derived metrics from detection rows ────────────
+  const rows = document.querySelectorAll('#detectionTable tbody tr');
+  if (rows.length) {
+    let totalConf = 0, corrosionCount = 0, pcbCount = 0;
+    rows.forEach(function (row) {
+      const conf = parseFloat(row.dataset.confidence) || 0;
+      totalConf += conf;
+      if (row.dataset.type === 'Corrosion') corrosionCount++;
+      else pcbCount++;
+    });
+    const avg = Math.round(totalConf / rows.length);
+
+    const avgEl = document.getElementById('avgConfidence');
+    const corEl = document.getElementById('corrosionCount');
+    const pcbEl = document.getElementById('pcbCount');
+    if (avgEl) avgEl.textContent = avg + '%';
+    if (corEl) corEl.textContent = corrosionCount;
+    if (pcbEl) pcbEl.textContent = pcbCount;
+  }
+})();
+</script>
+
+</body>
+</html>
+
+

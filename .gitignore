@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pt
+*.db
+runs/
+outputs/
+uploads/
+.env
+*.png
+*.jpg
+*.jpeg
